@@ -199,7 +199,7 @@ export default function NewsAdminClient({ embeddedToken }: { embeddedToken?: str
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">女優情報審批</h1>
-          <p className="mt-0.5 text-xs text-text-tertiary">pending 唔會公開；按「發布」先會出現喺 /news。</p>
+          <p className="mt-0.5 text-xs text-text-tertiary">新情報已改為自動審批（直接 published 上 /news）；此頁保留作覆檢同拒絕之用。</p>
         </div>
         <button onClick={() => load(tab, token)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> 重新整理

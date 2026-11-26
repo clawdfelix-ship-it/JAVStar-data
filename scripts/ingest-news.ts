@@ -1,5 +1,5 @@
 import { fetchAllNewsSources } from '../lib/news/rss';
-import { ensureNewsTables, upsertPendingNewsItems } from '../lib/news/ingest';
+import { ensureNewsTables, upsertNewsItems } from '../lib/news/ingest';
 
 const execute = process.argv.includes('--execute');
 const limitArg = process.argv.find((arg) => arg.startsWith('--limit='));
@@ -31,7 +31,7 @@ async function main() {
   }
 
   await ensureNewsTables();
-  const result = await upsertPendingNewsItems(list);
+  const result = await upsertNewsItems(list);
   console.log(`\nInserted ${result.inserted}, skipped existing ${result.skipped}`);
 }
 

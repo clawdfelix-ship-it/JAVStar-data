@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireCron } from '@/lib/auth';
 import { fetchAllNewsSources } from '@/lib/news/rss';
-import { ensureNewsTables, upsertPendingNewsItems } from '@/lib/news/ingest';
+import { ensureNewsTables, upsertNewsItems } from '@/lib/news/ingest';
 import { translatePendingNewsItems } from '@/lib/news/translate';
 import { backfillNewsCovers } from '@/lib/news/cover';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-// Vercel Cron: ingest RSS news into pending moderation queue.
-// No public UI reads pending items yet.
+// Vercel Cron: ingest RSS news directly as published (auto-approval).
+// Translation and cover backfill still run after upsert.
 export async function GET(request: NextRequest) {
   const unauthorized = requireCron(request);
   if (unauthorized) return unauthorized;
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     await ensureNewsTables();
     const { items, errors } = await fetchAllNewsSources();
-    const result = await upsertPendingNewsItems(items);
+    const result = await upsertNewsItems(items);
 
     // Translate any untranslated rows (new + backlog). Failure must not break ingestion.
     let translation = { translated: 0, failed: 0, errors: [] as Array<{ id: number; error: string }> };

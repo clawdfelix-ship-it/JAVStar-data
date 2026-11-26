@@ -220,7 +220,7 @@ function NewsAstryxApp({ embeddedToken, embedded = false }: { embeddedToken?: st
         <div>
           <h1 style={{ margin: 0, fontSize: embedded ? 17 : 20 }}>女優情報審批</h1>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: '#8a6a78' }}>
-            pending 唔會公開；按「發布」先會出現喺 /news。
+            新情報已改為自動審批（直接 published 上 /news）；此頁保留作覆檢同拒絕之用。
           </p>
         </div>
         <Button label="重新整理" variant="secondary" size="sm" isLoading={loading} onClick={() => load(tab, token)} />

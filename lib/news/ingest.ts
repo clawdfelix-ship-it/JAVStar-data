@@ -48,19 +48,20 @@ export async function ensureNewsTables(): Promise<void> {
   for (const statement of indexes) await sql.query(statement);
 }
 
-export async function upsertPendingNewsItems(items: NormalizedNewsItem[]): Promise<{ inserted: number; skipped: number; sampleTitles: string[] }> {
+export async function upsertNewsItems(items: NormalizedNewsItem[]): Promise<{ inserted: number; skipped: number; sampleTitles: string[] }> {
   let inserted = 0;
   let skipped = 0;
   const sampleTitles: string[] = [];
 
   for (const item of items) {
-    // Neon serverless query() returns the rows array directly.
+    // Auto-approval: new items go straight to 'published'. published_at falls
+    // back to NOW() when the feed item has no timestamp.
     const rows = (await getSql().query(
       `INSERT INTO news_items (
         source_key, source_name, source_url, canonical_url, title_ja, summary_ja,
         author, image_url, category, is_adult, status, translation_status,
         raw_names, match_confidence, content_hash, raw_json, published_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending','not_translated','[]'::jsonb,0,$11,$12::jsonb,$13)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'published','not_translated','[]'::jsonb,0,$11,$12::jsonb,COALESCE($13, NOW()))
        ON CONFLICT (source_url) DO NOTHING
        RETURNING TRUE AS inserted`,
       [
