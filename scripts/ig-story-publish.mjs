@@ -8,7 +8,12 @@
  *
  * 用法：
  *   node scripts/ig-story-publish.mjs --account jching --image p.jpg [--dry-run]
+ *   node scripts/ig-story-publish.mjs --image p.jpg --tag alice --tag bob
+ *   node scripts/ig-story-publish.mjs --image p.jpg --tags-file tags.json   # [{username,...}] 或 ["alice"]
  * 憑證：IG_ACCOUNTS_FILE 環境變數指向登記庫；Blob token 由 .env.local 提供
+ *
+ * Story mention 用官方 user_tags（2025-07-09 起 image/video stories 支援）：
+ *   user_tags=[{"username":"alice","x":0.5,"y":0.5}, ...]，直接用 username，唔使 resolve IG id。
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, basename } from "node:path";
@@ -19,6 +24,11 @@ const DRY = process.argv.includes("--dry-run");
 function arg(name) {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
+}
+function args(name) {
+  const out = [];
+  for (let i = 0; i < process.argv.length; i++) if (process.argv[i] === name) out.push(process.argv[i + 1]);
+  return out;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -55,10 +65,35 @@ async function main() {
   const prefix = acc.blob_prefix || accountKey;
   console.log(`🎯 Story 目標：${accountKey} → @${acc.ig_username}`);
 
+  // mention usernames → user_tags（x/y 可選，默認放底部 handle 文字附近）
+  let usernames = args("--tag");
+  const tagsFile = arg("--tags-file");
+  const tagPositions = {}; // username → {x,y}
+  if (tagsFile) {
+    const raw = JSON.parse(readFileSync(resolve(tagsFile), "utf8"));
+    for (const item of Array.isArray(raw) ? raw : [raw]) {
+      if (typeof item === "string") usernames.push(item);
+      else if (item && item.username) {
+        usernames.push(item.username);
+        if (typeof item.x === "number") tagPositions[item.username] = { x: item.x, y: item.y };
+      }
+    }
+  }
+  usernames = [...new Set(usernames.map((u) => u.replace(/^@/, "")))];
+  // Story 上限 26 個 user_tags
+  if (usernames.length > 26) throw new Error(`user_tags ${usernames.length} 個超出 Story 上限 26`);
+  const userTags = usernames.map((u) => {
+    const pos = tagPositions[u] || { x: 0.5, y: 0.9 };
+    return { username: u, x: pos.x, y: pos.y };
+  });
+  if (usernames.length) console.log(`🏷️  user_tags：${usernames.map((u) => "@" + u).join(" ")}`);
+
   const url = await ensurePublicUrl(image, prefix);
-  const creationId = (await graph(`${ig}/media`, {
+  const body = {
     access_token: token, image_url: url, media_type: "STORIES",
-  }, "POST")).id;
+  };
+  if (userTags.length) body.user_tags = JSON.stringify(userTags);
+  const creationId = (await graph(`${ig}/media`, body, "POST")).id;
   console.log("story container:", creationId);
 
   for (let i = 0; i < 30; i++) {
