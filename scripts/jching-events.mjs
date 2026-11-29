@@ -104,6 +104,8 @@ export async function weeklyEvents(opts = {}) {
   const regions = new Set(String(opts.region || 'hk,taiwan').split(','));
   let rows = await fetchEvents({ past: true, base: opts.base });
   rows = rows.filter((r) => {
+    // 已取消活動（title 前綴【已取消】）唔入週曆、caption 同 Story。
+    if (/^【已取消】/.test(String(r.title || ''))) return false;
     if (r.date_iso < from || r.date_iso > to) return false;
     if (regions.has('hk') && isHK(r)) { /* ok */ }
     else if (regions.has('taiwan') && isTW(r)) { /* ok */ }
