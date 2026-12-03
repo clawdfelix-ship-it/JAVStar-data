@@ -43,16 +43,24 @@ async function getUpcomingEvents(): Promise<ApiEvent[]> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.jching-calendar.com';
   try {
     // API 預設日期降序；要攞最就近活動必須叫佢升序，否則近期 row 會被 limit 截走
-    const hk = await fetch(`${base}/api/events?region=hk&limit=30&sort=datetime&order=asc`, { next: { revalidate: 300 } });
+    const hk = await fetch(`${base}/api/events?region=hk&limit=100&sort=datetime&order=asc`, { next: { revalidate: 300 } });
     if (!hk.ok) return [];
     const hkJson = await hk.json();
     const all: ApiEvent[] = hkJson.data || [];
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    // 篩當月活動
+    const thisMonth = all.filter((e) => {
+      if (!e.date_iso) return false;
+      const d = new Date(`${e.date_iso}T00:00:00+08:00`);
+      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+    });
+    // 同一女優只保留最早一條 row，避免 stack 出現重複女優
     const seen = new Set<string>();
-    return all
-      .filter((e) => e.date_iso && !seen.has(e.id) && seen.add(e.id))
-      // 同一女優只保留最早一條 row，避免 stack 出現重複女優
-      .filter((e, _i, arr) => arr.findIndex((x) => x.actress_id === e.actress_id) === arr.indexOf(e))
-      .slice(0, 4);
+    return thisMonth
+      .filter((e) => !seen.has(e.actress_id || '') && seen.add(e.actress_id || ''))
+      .slice(0, 8);
   } catch {
     return [];
   }
