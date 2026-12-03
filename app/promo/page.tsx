@@ -58,9 +58,19 @@ async function getUpcomingEvents(): Promise<ApiEvent[]> {
     });
     // 同一女優只保留最早一條 row，避免 stack 出現重複女優
     const seen = new Set<string>();
-    return thisMonth
-      .filter((e) => !seen.has(e.actress_id || '') && seen.add(e.actress_id || ''))
-      .slice(0, 8);
+    const deduplicated = thisMonth
+      .filter((e) => !seen.has(e.actress_id || '') && seen.add(e.actress_id || ''));
+    // JAVStarMeet 活動優先（標題含 javstarmeet / JAVStarMeet），其餘由近到遠
+    const withDate = deduplicated.map((e) => ({ e, d: new Date(`${e.date_iso}T00:00:00+08:00`) }));
+    const isJsm = (t: string) => /javstarmeet/i.test(t || '');
+    withDate.sort((a, b) => {
+      const aJsm = isJsm(a.e.title);
+      const bJsm = isJsm(b.e.title);
+      if (aJsm && !bJsm) return -1;
+      if (!aJsm && bJsm) return 1;
+      return a.d.getTime() - b.d.getTime();
+    });
+    return withDate.slice(0, 8).map((x) => x.e);
   } catch {
     return [];
   }
