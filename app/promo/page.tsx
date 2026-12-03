@@ -64,10 +64,10 @@ export default async function PromoPage() {
   const events = await getUpcomingEvents();
 
   return (
-    <main className="min-h-screen bg-[#F2F2F2] text-[#0F0F09]">
+    <main className="min-h-screen bg-[#FFF5F7] text-[#644D57]">
       <MetaPixel />
 
-      {/* ── Hero：全屏圖＋暗色漸層，nav 浮喺上面 ───────────────────── */}
+      {/* ── Hero：全屏圖＋櫻色漸層，nav 浮喺上面 ───────────────────── */}
       <section className="relative isolate">
         <div className="absolute inset-0 -z-10">
           <Image
@@ -78,7 +78,7 @@ export default async function PromoPage() {
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-black/70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-pink-500/60 via-pink-400/45 to-pink-600/70" />
         </div>
 
         {/* 浮動玻璃 nav：左 brand／中膠囊 menu／右 CTA（mobile 藏 menu） */}
@@ -99,7 +99,7 @@ export default async function PromoPage() {
                   href={['#top', 'https://www.jching-calendar.com', '#subscribe'][i]}
                   className={
                     i === 0
-                      ? 'rounded-full bg-white px-5 py-2 text-xs font-bold text-black'
+                      ? 'rounded-full bg-white px-5 py-2 text-xs font-bold text-pink-600'
                       : 'rounded-full px-5 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10'
                   }
                 >
@@ -110,7 +110,7 @@ export default async function PromoPage() {
 
             <a
               href="#subscribe"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#C4CEB8] px-5 py-2.5 text-xs font-bold text-[#1c2415] transition hover:bg-[#b4c0a4]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-pink-600 transition hover:bg-pink-50"
             >
               <Bell className="h-3.5 w-3.5" aria-hidden />
               立即訂閱
@@ -123,7 +123,7 @@ export default async function PromoPage() {
           <div className="max-w-3xl">
             <ul className="promo-rise promo-rise-1 mb-6 flex flex-wrap gap-2.5">
               {['攝影會', '見面會', 'POP UP', '寫真展'].map((tag) => (
-                <li key={tag} className="rounded-full bg-white px-4 py-1.5 text-[11px] font-bold text-black/80">
+                <li key={tag} className="rounded-full bg-white px-4 py-1.5 text-[11px] font-bold text-pink-600">
                   {tag}
                 </li>
               ))}
@@ -133,7 +133,7 @@ export default async function PromoPage() {
               <br />
               一張週曆即時睇晒。
             </h1>
-            <p className="promo-rise promo-rise-3 mt-6 max-w-xl text-base font-medium leading-relaxed text-white/80 md:text-lg">
+            <p className="promo-rise promo-rise-3 mt-6 max-w-xl text-base font-medium leading-relaxed text-white/90 md:text-lg">
               JCHING 中立整合港台公開活動資料，新場次同開票公佈第一時間經 Telegram 通知你，唔使四圍搵。
             </p>
           </div>
@@ -143,14 +143,14 @@ export default async function PromoPage() {
 
       {/* ── 白色浮卡：normal flow＋負 margin 拉上半疊 hero 圖下沿 ─── */}
       <div className="relative z-20 px-5 md:-mt-[192px] md:px-8">
-        <div className="mx-auto -mt-[345px] grid max-w-6xl gap-0 overflow-hidden rounded-3xl bg-white shadow-[0_40px_90px_-32px_rgba(0,0,0,0.55)] md:mt-0 md:grid-cols-[1.15fr_.85fr]">
+        <div className="mx-auto -mt-[345px] grid max-w-6xl gap-0 overflow-hidden rounded-3xl bg-white shadow-[0_40px_90px_-32px_rgba(219,39,119,0.35)] md:mt-0 md:grid-cols-[1.15fr_.85fr]">
             {/* 左：即將活動 */}
-            <div className="border-b border-black/5 p-7 md:border-b-0 md:border-r md:p-9">
+            <div className="border-b border-pink-100 p-7 md:border-b-0 md:border-r md:p-9">
               <div className="mb-5 flex items-center justify-between">
-                <h2 className="text-lg font-bold">睇吓即將舉行</h2>
+                <h2 className="text-lg font-bold text-[#644D57]">睇吓即將舉行</h2>
                 <a
                   href="https://www.jching-calendar.com"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#585E5F] transition hover:text-black"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-pink-500 transition hover:text-pink-600"
                 >
                   完整週曆
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -159,17 +159,17 @@ export default async function PromoPage() {
               {events.length > 0 ? (
                 <EventStackSwitcher events={events} typeLabels={TYPE_LABEL} />
               ) : (
-                <p className="py-8 text-sm text-[#585E5F]">活動資料更新中，請稍後再試。</p>
+                <p className="py-8 text-sm text-[#88707A]">活動資料更新中，請稍後再試。</p>
               )}
             </div>
 
             {/* 右：訂閱 */}
-            <div id="subscribe" className="scroll-mt-28 bg-[#F7F7F3] p-7 md:p-9">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C4CEB8] text-[#1c2415]">
+            <div id="subscribe" className="scroll-mt-28 bg-pink-50 p-7 md:p-9">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-500 text-white">
                 <Bell className="h-5 w-5" aria-hidden />
               </div>
-              <h2 className="text-xl font-bold tracking-tight">新活動，第一時間通知你</h2>
-              <p className="mb-6 mt-2 text-sm leading-relaxed text-[#585E5F]">
+              <h2 className="text-xl font-bold tracking-tight text-[#644D57]">新活動，第一時間通知你</h2>
+              <p className="mb-6 mt-2 text-sm leading-relaxed text-[#88707A]">
                 免費 Telegram 訂閱，最新週曆同開票公佈直接送達。
               </p>
               <PromoSubscribeForm />
@@ -181,25 +181,25 @@ export default async function PromoPage() {
       <section className="px-5 pb-20 pt-24 md:px-8 md:pb-24 md:pt-28">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 max-w-xl">
-            <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#8D7658]">
+            <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-pink-400">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Why JCHING
             </p>
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">活動資料，唔使再四周圍搵</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-[#644D57] md:text-4xl">活動資料，唔使再四周圍搵</h2>
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
             {features.map(({ icon: Icon, title, text }, i) => (
               <div
                 key={title}
-                className="group rounded-3xl border border-black/5 bg-white p-8 transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]"
+                className="group rounded-3xl border border-pink-100 bg-white p-8 transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(219,39,119,0.3)]"
               >
-                <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF0E6] text-[#453F22] transition group-hover:bg-[#C4CEB8]">
+                <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-100 text-pink-600 transition group-hover:bg-pink-500 group-hover:text-white">
                   <Icon className="h-5 w-5" aria-hidden />
                 </span>
-                <h3 className="text-lg font-bold">{title}</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#585E5F]">{text}</p>
-                <span className="mt-6 inline-flex items-center gap-1 text-xs font-bold text-[#8D7658]">
+                <h3 className="text-lg font-bold text-[#644D57]">{title}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#88707A]">{text}</p>
+                <span className="mt-6 inline-flex items-center gap-1 text-xs font-bold text-pink-400">
                   0{i + 1}
                 </span>
               </div>
@@ -208,13 +208,13 @@ export default async function PromoPage() {
         </div>
       </section>
 
-      {/* ── 深色 CTA ───────────────────────────────────────────────── */}
+      {/* ── 粉色 CTA ───────────────────────────────────────────────── */}
       <section className="px-5 pb-20 md:px-8">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-[#0F0F09] px-8 py-16 text-center md:px-16 md:py-20">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-gradient-to-br from-pink-500 to-pink-600 px-8 py-16 text-center md:px-16 md:py-20">
           <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight text-white md:text-4xl">
             下次開票，唔好再後知後覺
           </h2>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/60 md:text-base">
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/90 md:text-base">
             免費訂閱 JCHING Telegram，港台日本女星活動週曆每週自動送到。
           </p>
           <div className="mt-9 flex justify-center">
@@ -222,7 +222,7 @@ export default async function PromoPage() {
               href="https://t.me/jching_calendar_bot"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-2 rounded-full bg-[#C4CEB8] px-8 py-3.5 text-sm font-bold text-[#1c2415] transition hover:bg-[#d3dcc8]"
+              className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 text-sm font-bold text-pink-600 transition hover:bg-pink-50"
             >
               立即 Telegram 訂閱
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
@@ -232,12 +232,12 @@ export default async function PromoPage() {
       </section>
 
       {/* ── Footer ─────────────────────────────────────────────────── */}
-      <footer className="border-t border-black/5 px-5 py-12 text-center text-xs text-[#585E5F] md:px-8">
+      <footer className="border-t border-pink-100 px-5 py-12 text-center text-xs text-[#88707A] md:px-8">
         <a
           href={JCHING_INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-bold text-black transition hover:shadow-md"
+          className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-pink-200 bg-white px-4 py-2 text-sm font-bold text-pink-600 transition hover:shadow-md"
         >
           <InstagramIcon className="h-4 w-4" />
           Instagram：@jching.calendar
