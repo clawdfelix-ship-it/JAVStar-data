@@ -11,6 +11,13 @@ import type { DeckCard, SwipeAction } from '@/components/game/types';
 const TOKEN_KEY = 'javstar_game_token';
 const ROUND = 12;
 
+interface MatchedActress {
+  actress_id: string;
+  name_ja: string;
+  name_cn: string | null;
+  avatar_url: string | null;
+}
+
 export default function GameClient() {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -19,11 +26,15 @@ export default function GameClient() {
   const [roundEarned, setRoundEarned] = useState(0);
   const [balance, setBalance] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [superUsed, setSuperUsed] = useState(0);
+  const [superLimit, setSuperLimit] = useState(3);
   const [matchCard, setMatchCard] = useState<DeckCard | null>(null);
   const [settled, setSettled] = useState(false);
   const [showRewards, setShowRewards] = useState(false);
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [showMatches, setShowMatches] = useState(false);
+  const [matches, setMatches] = useState<MatchedActress[]>([]);
 
   // 讀 token
   useEffect(() => {
@@ -44,6 +55,8 @@ export default function GameClient() {
     const j = await r.json();
     setBalance(j.balance);
     setStreak(j.streak);
+    setSuperUsed(j.today?.superUsed ?? 0);
+    setSuperLimit(j.today?.superLimit ?? 3);
   }, [token]);
 
   const loadDeck = useCallback(async () => {
@@ -62,6 +75,12 @@ export default function GameClient() {
     if (r.ok) setRewards((await r.json()).data);
   }, []);
 
+  const loadMatches = useCallback(async () => {
+    if (!token) return;
+    const r = await fetch('/api/game/matches', { headers: { 'x-game-token': token } });
+    if (r.ok) setMatches((await r.json()).data);
+  }, [token]);
+
   useEffect(() => { if (token) { loadMe(); loadDeck(); } }, [token, loadMe, loadDeck]);
 
   const onResolve = useCallback(
@@ -76,10 +95,12 @@ export default function GameClient() {
           const j = await r.json();
           setRoundEarned((v) => v + (j.points_delta || 0));
           setBalance(j.balance);
+          if (action === 'super') setSuperUsed((v) => v + 1);
           if (j.matched) setMatchCard(card);
         } else {
           const j = await r.json().catch(() => ({}));
           if (j.error) alert(j.error);
+          if (action === 'super') loadMe();
         }
       } catch {
         // 網絡異常：吞掉，下面仍要計已解決張數，避免卡池與結算計數錯位
@@ -92,7 +113,7 @@ export default function GameClient() {
         });
       }
     },
-    [authHeaders, cards.length]
+    [authHeaders, cards.length, loadMe]
   );
 
   async function redeem(reward: Reward) {
@@ -125,14 +146,20 @@ export default function GameClient() {
     <main className="p-4 max-w-md mx-auto pb-28">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-bold text-text-primary">女優配對</h1>
-        <div className="text-sm text-text-secondary">積分 <b className="text-[rgb(var(--color-wine))]">{balance}</b> ・ 連續 {streak} 日</div>
+        <div className="text-sm text-text-secondary">
+          積分 <b className="text-[rgb(var(--color-wine))]">{balance}</b> ・ 連續 {streak} 日 ・
+          <span className="ml-1">★ {Math.max(0, superLimit - superUsed)}/{superLimit}</span>
+        </div>
       </div>
 
-      <SwipeDeck cards={cards} onResolve={onResolve} />
+      <SwipeDeck cards={cards} onResolve={onResolve} superLeft={Math.max(0, superLimit - superUsed)} />
 
-      <div className="mt-28 text-center">
+      <div className="mt-28 flex items-center justify-center gap-6 text-center">
         <button onClick={() => { const next = !showRewards; setShowRewards(next); if (next) loadRewards(); }} className="text-sm text-[rgb(var(--color-wine))] underline">
           {showRewards ? '收起獎品' : '睇獎品／兌換 →'}
+        </button>
+        <button onClick={() => { const next = !showMatches; setShowMatches(next); if (next) loadMatches(); }} className="text-sm text-[rgb(var(--color-wine))] underline">
+          {showMatches ? '收起配對' : '我的配對 →'}
         </button>
       </div>
 
@@ -142,6 +169,30 @@ export default function GameClient() {
             <RewardList rewards={rewards} balance={balance} onRedeem={redeem} busyId={busyId} />
           ) : (
             <p className="text-sm text-text-secondary">暫無獎品。</p>
+          )}
+        </div>
+      )}
+
+      {showMatches && (
+        <div className="mt-4">
+          {matches.length ? (
+            <ul className="space-y-2">
+              {matches.map((m) => (
+                <li key={m.actress_id} className="flex items-center gap-3">
+                  <span className="w-10 h-10 rounded-full overflow-hidden bg-[rgb(var(--color-sakura-gray))] shrink-0">
+                    {m.avatar_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={m.avatar_url} alt={m.name_ja} className="w-full h-full object-cover" />
+                    )}
+                  </span>
+                  <span className="text-sm text-text-primary">
+                    {m.name_ja}{m.name_cn ? `（${m.name_cn}）` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-text-secondary">暫無配對。</p>
           )}
         </div>
       )}

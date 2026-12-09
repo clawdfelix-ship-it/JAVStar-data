@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
             ORDER BY events.date_iso ASC LIMIT 1
          ) ne ON true
         WHERE a.avatar_url IS NOT NULL
-          AND NOT (a.id = ANY($1))
+          AND NOT (a.id = ANY($1::text[]))
         ORDER BY (ne.date_iso IS NOT NULL) DESC, RANDOM()
         LIMIT $2`,
       [exclude, size]
