@@ -5,7 +5,7 @@ import type { DeckCard } from './types';
 
 export default function MatchOverlay({ card, onClose }: { card: DeckCard; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center bg-[rgb(var(--color-wine))]/85 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-[rgba(var(--color-wine),0.85)] p-6" onClick={onClose}>
       <div className="text-center">
         <p className="text-white text-3xl font-extrabold mb-4">配對成功 ♥</p>
         <div className="w-56 mx-auto aspect-[3/4.6]">

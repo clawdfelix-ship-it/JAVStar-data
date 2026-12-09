@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import GameCard from './GameCard';
 import type { DeckCard, SwipeAction } from './types';
 
@@ -17,6 +17,12 @@ export default function SwipeDeck({
   const [dx, setDx] = useState(0);
   const dragging = useRef(false);
   const startX = useRef(0);
+
+  // 換新卡池（例如「再玩一輪」）時重設位置，否則 index 會指向舊卡池外而變空白。
+  useEffect(() => {
+    setIndex(0);
+    setDx(0);
+  }, [cards]);
 
   const commit = useCallback(
     (action: SwipeAction) => {
