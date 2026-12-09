@@ -182,7 +182,15 @@ export default function GameClient() {
     }
   }
 
-  if (!ready) return null;
+  // 未 ready 之前（載入 Telegram SDK、換 token）唔好一片空白，畀個載入中提示。
+  if (!ready) {
+    return (
+      <main className="p-6 max-w-md mx-auto text-center">
+        <p className="text-3xl mb-3">💘</p>
+        <p className="text-sm text-text-secondary mt-2">載入中…</p>
+      </main>
+    );
+  }
 
   if (needsTelegram || !token) {
     return (
