@@ -1,22 +1,14 @@
 import { NextResponse } from 'next/server';
-import { getSql } from '@/lib/db';
-import { ensureGameTables } from '@/lib/game/db';
+import { walletRewards } from '@/lib/vvipBridge';
 
 export const dynamic = 'force-dynamic';
 
+// 獎品目錄統一由 bot 出（同一張 REDEEM_TABLE，同「🎮 小遊戲」一致）。
+// id 係字串 key（例：merch10 / ticket / coupon），兌換時原樣回傳。
 export async function GET() {
   try {
-    await ensureGameTables();
-    const rows = (await getSql().query(
-      `SELECT r.id, r.title, r.description, r.cost_points,
-              (SELECT COUNT(*) FROM reward_codes c
-                WHERE c.reward_id = r.id AND c.status = 'available')::int AS codes_left
-         FROM rewards r
-        WHERE r.active = true
-        ORDER BY r.sort ASC, r.id ASC`,
-      []
-    )) as any[];
-    return NextResponse.json({ data: rows });
+    const data = await walletRewards();
+    return NextResponse.json({ data });
   } catch (e) {
     console.error('game rewards error', e);
     return NextResponse.json({ error: 'failed' }, { status: 500 });

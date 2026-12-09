@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSql } from '@/lib/db';
 import { getClientIp } from '@/lib/client-ip';
-import {
-  ensureGameTables, ensurePlayer, getBalance, getHkNow, getTodayStats,
-} from '@/lib/game/db';
+import { ensureGameTables, ensurePlayer, getHkNow } from '@/lib/game/db';
 import { likePointsFor, isMatch } from '@/lib/game/points';
 import { SUPER_POINTS, SUPER_DAILY_LIMIT } from '@/lib/game/config';
+import { walletMe, walletCredit, walletNotify } from '@/lib/vvipBridge';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +19,7 @@ export async function POST(req: NextRequest) {
     await ensureGameTables();
     const player = await ensurePlayer(req.headers.get('x-game-token') || '');
     if (!player) return NextResponse.json({ error: '未登記' }, { status: 401 });
+    if (!player.tg_user_id) return NextResponse.json({ error: 'need_telegram' }, { status: 403 });
 
     const b = await req.json();
     const actressId = String(b?.actress_id ?? '').trim();
@@ -34,11 +34,14 @@ export async function POST(req: NextRequest) {
     const exists = (await sql.query(`SELECT 1 FROM actresses WHERE id = $1 LIMIT 1`, [actressId])) as any[];
     if (exists.length === 0) return NextResponse.json({ error: '女優不存在' }, { status: 404 });
 
-    const { today } = await getHkNow();
-    const stats = await getTodayStats(player.identity_key, today);
+    // 統一錢包（bot 做真帳）：先讀今日狀態，用嚟計 Like 封頂同 Super 上限；順便拎餘額。
+    const wallet = await walletMe(player.tg_user_id);
+    if (wallet.degraded) {
+      return NextResponse.json({ error: '錢包暫時離線，請稍後再試' }, { status: 503 });
+    }
 
     // Super Like 每日上限（伺服器端強制，唔信前端）
-    if (action === 'super' && stats.superCount >= SUPER_DAILY_LIMIT) {
+    if (action === 'super' && wallet.today.superUsed >= SUPER_DAILY_LIMIT) {
       return NextResponse.json(
         { error: '已達今日 Super Like 上限', code: 'super_limit' },
         { status: 409 }
@@ -53,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     if (action === 'skip') {
       return NextResponse.json({
-        points_delta: 0, balance: await getBalance(player.identity_key),
+        points_delta: 0, balance: wallet.balance,
         matched: false, following: false, vote_result: 'none',
       });
     }
@@ -68,22 +71,21 @@ export async function POST(req: NextRequest) {
       [actressId, player.email, player.tg_handle, player.ig_handle, player.identity_key, player.channel_pref, ip]
     );
 
-    // 積分
+    // 積分：交由 bot 統一記帳（like 受每日封頂；super 定額）
     let delta = 0;
     if (action === 'like') {
-      delta = likePointsFor(stats.likePoints);
+      delta = likePointsFor(wallet.today.likePoints);
     } else if (action === 'super') {
       delta = SUPER_POINTS;
     }
+    let balance = wallet.balance;
     if (delta > 0) {
-      await sql.query(
-        `INSERT INTO game_point_ledger (identity_key, delta, reason, day_hk, ref)
-         VALUES ($1,$2,$3,$4,$5::jsonb)`,
-        [player.identity_key, delta, action, today, JSON.stringify({ actress_id: actressId })]
-      );
+      const after = await walletCredit(player.tg_user_id, delta, action, JSON.stringify({ actress_id: actressId }));
+      if (after) balance = after.balance;
     }
 
     // 投票（只 super；受現有每月/每日上限）
+    const { today } = await getHkNow();
     let voteResult = 'none';
     if (action === 'super') {
       const voted = (await sql.query(
@@ -112,8 +114,18 @@ export async function POST(req: NextRequest) {
       matched = ins.length > 0;
     }
 
+    // 配對成功 → 經 bridge 入 bot outbox，由 bot 定時私訊推播
+    if (matched) {
+      const nm = (await sql.query(`SELECT name_ja FROM actresses WHERE id = $1 LIMIT 1`, [actressId])) as any[];
+      const name = nm[0]?.name_ja || '女優';
+      await walletNotify(
+        player.tg_user_id,
+        `💘 配對成功！你同「${name}」互相心動咗～\n入去「💘 女優配對」睇吓你嘅配對啦！`
+      );
+    }
+
     return NextResponse.json({
-      points_delta: delta, balance: await getBalance(player.identity_key),
+      points_delta: delta, balance,
       matched, following: true, vote_result: voteResult,
     });
   } catch (e) {

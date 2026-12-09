@@ -13,6 +13,7 @@ export async function createGameTables(sql: SqlTag): Promise<void> {
       ig_handle     TEXT,
       channel_pref  TEXT NOT NULL DEFAULT 'tg',
       game_token    TEXT NOT NULL UNIQUE,
+      tg_user_id    BIGINT,
       device_token  TEXT,
       ip_address    TEXT,
       status        TEXT NOT NULL DEFAULT 'active',
@@ -21,6 +22,8 @@ export async function createGameTables(sql: SqlTag): Promise<void> {
     )
   `;
   await sql`CREATE INDEX IF NOT EXISTS game_players_token_idx ON game_players(game_token)`;
+  // Telegram Mini App 身份（統一錢包用）。舊庫補欄，新庫上面已建。
+  await sql`ALTER TABLE game_players ADD COLUMN IF NOT EXISTS tg_user_id BIGINT`;
 
   // 每次 swipe 記錄
   await sql`

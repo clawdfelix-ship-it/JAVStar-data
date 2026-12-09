@@ -1,7 +1,7 @@
 'use client';
 
 export interface Reward {
-  id: number;
+  id: string;
   title: string;
   description: string | null;
   cost_points: number;
@@ -14,7 +14,7 @@ export default function RewardList({
   rewards: Reward[];
   balance: number;
   onRedeem: (r: Reward) => void;
-  busyId: number | null;
+  busyId: string | null;
 }) {
   return (
     <ul className="space-y-3">

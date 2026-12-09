@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import SwipeDeck from '@/components/game/SwipeDeck';
-import RegisterModal from '@/components/game/RegisterModal';
 import MatchOverlay from '@/components/game/MatchOverlay';
 import SettleSheet from '@/components/game/SettleSheet';
 import RewardList, { type Reward } from '@/components/game/RewardList';
@@ -20,6 +19,7 @@ interface MatchedActress {
 
 export default function GameClient() {
   const [token, setToken] = useState<string | null>(null);
+  const [needsTelegram, setNeedsTelegram] = useState(false);
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState<DeckCard[]>([]);
   const [resolvedCount, setResolvedCount] = useState(0);
@@ -32,14 +32,37 @@ export default function GameClient() {
   const [settled, setSettled] = useState(false);
   const [showRewards, setShowRewards] = useState(false);
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [showMatches, setShowMatches] = useState(false);
   const [matches, setMatches] = useState<MatchedActress[]>([]);
 
-  // 讀 token
+  // Telegram Mini App 自動登入：用 initData 換 game_token；唔喺 Telegram 就擋住。
   useEffect(() => {
-    setToken(localStorage.getItem(TOKEN_KEY));
-    setReady(true);
+    const tg: any = (window as any)?.Telegram?.WebApp;
+    const initData: string = tg?.initData || '';
+    if (!initData) {
+      setNeedsTelegram(true);
+      setReady(true);
+      return;
+    }
+    try { tg.ready?.(); tg.expand?.(); } catch { /* ignore */ }
+    (async () => {
+      try {
+        const r = await fetch('/api/telegram/auth', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ init_data: initData }),
+        });
+        if (!r.ok) throw new Error('auth failed');
+        const j = await r.json();
+        localStorage.setItem(TOKEN_KEY, j.game_token);
+        setToken(j.game_token);
+      } catch {
+        setNeedsTelegram(true);
+      } finally {
+        setReady(true);
+      }
+    })();
   }, []);
 
   const authHeaders = useCallback(
@@ -121,11 +144,11 @@ export default function GameClient() {
     try {
       const r = await fetch('/api/game/redeem', {
         method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ reward_id: reward.id }),
+        body: JSON.stringify({ prize_key: reward.id }),
       });
       const j = await r.json();
       if (!r.ok) { alert(j.error || '兌換失敗'); return; }
-      alert(`兌換成功！優惠碼：${j.code}`);
+      alert(`兌換成功！${j.label || '獎品已入「🎁 福利背包」'} 🎉`);
       loadMe(); loadRewards();
     } finally {
       setBusyId(null);
@@ -134,10 +157,14 @@ export default function GameClient() {
 
   if (!ready) return null;
 
-  if (!token) {
+  if (needsTelegram || !token) {
     return (
-      <main className="p-4 max-w-md mx-auto">
-        <RegisterModal onDone={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />
+      <main className="p-6 max-w-md mx-auto text-center">
+        <p className="text-3xl mb-3">💘</p>
+        <h1 className="text-lg font-bold text-text-primary">女優配對小遊戲</h1>
+        <p className="text-sm text-text-secondary mt-2">
+          請經 Telegram bot 嘅「💘 女優配對」開啟，就可以直接玩同儲分。
+        </p>
       </main>
     );
   }
