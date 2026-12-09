@@ -61,14 +61,17 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 追蹤（like / super）——寫入現有 fan_subscriptions
+    // 追蹤（like / super）——寫入現有 fan_subscriptions。
+    // identity_key 統一用 tgchat:<tg_user_id>（private chat 嘅 chat_id == user_id），
+    // 同網站「一鍵 Telegram 訂閱」一致，亦係港台場通知管道（notify-create 揾 tgchat:%）識嘅 key。
+    const followKey = 'tgchat:' + player.tg_user_id;
     await sql.query(
       `INSERT INTO fan_subscriptions
          (actress_id, email, tg_handle, ig_handle, identity_key, channel_pref, region_pref, source, ip_address, status)
-       VALUES ($1,$2,$3,$4,$5,$6,'hk','game',$7,'active')
+       VALUES ($1,$2,$3,$4,$5,'tg','hk','game',$6,'active')
        ON CONFLICT (actress_id, identity_key)
-       DO UPDATE SET status = 'active', updated_at = now()`,
-      [actressId, player.email, player.tg_handle, player.ig_handle, player.identity_key, player.channel_pref, ip]
+       DO UPDATE SET status = 'active', channel_pref = 'tg', updated_at = now()`,
+      [actressId, player.email, player.tg_handle, player.ig_handle, followKey, ip]
     );
 
     // 積分：交由 bot 統一記帳（like 受每日封頂；super 定額）

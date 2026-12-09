@@ -175,6 +175,7 @@ export async function POST(req: NextRequest) {
 }
 
 // GET ?actress_id=&email=|tg_handle=|ig_handle=  → 是否已追蹤
+// 亦支援 x-game-token header：有就當係遊戲玩家，用 tgchat:<tg_user_id> 查（同遊戲滑右寫入嘅 key 一致）。
 export async function GET(req: NextRequest) {
   try {
     await ensureTables();
@@ -183,7 +184,18 @@ export async function GET(req: NextRequest) {
     const email = clean(sp.get('email')).toLowerCase();
     const tg = clean(sp.get('tg_handle'));
     const ig = clean(sp.get('ig_handle'));
-    const identity = pickIdentity(email, tg, ig);
+    const gameToken = clean(req.headers.get('x-game-token'));
+
+    // 遊戲玩家優先：game token → tg_user_id → tgchat:<id>（同遊戲／網站 TG 一鍵訂閱同一身份）。
+    let identity: string | null = null;
+    if (gameToken) {
+      const rows = await sql`
+        SELECT tg_user_id FROM game_players
+        WHERE game_token=${gameToken} AND status='active' LIMIT 1`;
+      const tgid = (rows as any[])[0]?.tg_user_id;
+      if (tgid != null) identity = 'tgchat:' + tgid;
+    }
+    if (!identity) identity = pickIdentity(email, tg, ig);
     if (!/^\d+$/.test(actressId) || !identity) {
       return NextResponse.json({ following: false });
     }

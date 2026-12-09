@@ -10,6 +10,9 @@ interface FollowButtonProps {
 }
 
 const TOKEN_KEY = 'jching_fan_token';
+// 遊戲（Telegram Mini App）嘅 token，同 origin localStorage 共用。
+// 有就代表呢位訪客係 bot 用戶，可以用佢認出遊戲／網站嘅追蹤狀態。
+const GAME_TOKEN_KEY = 'javstar_game_token';
 
 function getFanToken(): string {
   if (typeof window === 'undefined') return '';
@@ -69,6 +72,25 @@ export default function FollowButton({ actressId, size = 'md', className = '' }:
       if (c.channel) setChannel(c.channel);
     } catch { /* noop */ }
   }, []);
+
+  // 讀返伺服器嘅追蹤狀態：如果呢部機玩過遊戲（有 game token），
+  // 就用該 Telegram 身份查，令遊戲滑右過嘅女優喺網站都顯示「已追蹤」。
+  useEffect(() => {
+    const gt = localStorage.getItem(GAME_TOKEN_KEY) || '';
+    if (!gt) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/follow?actress_id=${encodeURIComponent(actressId)}`, {
+          headers: { 'x-game-token': gt },
+        });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!cancelled && d.following) setFollowing(true);
+      } catch { /* noop */ }
+    })();
+    return () => { cancelled = true; };
+  }, [actressId]);
 
   const close = useCallback(() => { setOpen(false); setErr(''); setDone(false); }, []);
 
