@@ -440,6 +440,13 @@ export default function HomeClient({ initialActresses, initialEvents, initialSta
           Main Content
           ========================================= */}
       <main key={activeTab} className="tab-panel max-w-7xl mx-auto px-4 md:px-6 py-8">
+        <Link
+          href="/game"
+          className="block mb-4 rounded-2xl p-4 bg-gradient-to-r from-[rgb(var(--color-wine))] to-[rgb(var(--color-nadeshiko))] text-white"
+        >
+          <p className="font-bold">♥ 女優配對小遊戲</p>
+          <p className="text-sm text-white/90">左滑右滑配對心水女優，儲分換優惠碼 →</p>
+        </Link>
         {/* Actress Ranking Tab */}
         {activeTab === 'actress' && (
           <div id="actress-grid-top">
