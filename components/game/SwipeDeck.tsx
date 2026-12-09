@@ -96,7 +96,9 @@ export default function SwipeDeck({
     <div className="relative w-full max-w-sm mx-auto aspect-[3/4.6]">
       {next && (
         // 後卡固定原位、唔縮放唔位移；只係淡入：拖得越開越實，滑走時淡到全實。
+        // key 用卡片 id：換卡時重新掛載，避免 React 重用節點而播返位移動畫。
         <div
+          key={next.id}
           className="absolute inset-0"
           style={{
             opacity: leaving ? 1 : Math.min(1, Math.abs(dx) / THRESHOLD),
@@ -108,6 +110,7 @@ export default function SwipeDeck({
       )}
       {top && (
         <div
+          key={top.id}
           className="absolute inset-0 touch-none select-none will-change-transform"
           style={{ transform: topTransform, opacity: topOpacity, transition: topTransition }}
           onPointerDown={onDown}
