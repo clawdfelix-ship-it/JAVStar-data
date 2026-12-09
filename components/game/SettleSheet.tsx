@@ -15,7 +15,7 @@ export default function SettleSheet({
           <div><p className="text-2xl font-extrabold text-text-primary">{balance}</p><p className="text-xs text-text-secondary">累計積分</p></div>
           <div><p className="text-2xl font-extrabold text-text-primary">{streak}</p><p className="text-xs text-text-secondary">連續日數</p></div>
         </div>
-        <button onClick={onAgain} className="w-full mt-5 py-3 rounded-xl bg-[rgb(var(--color-wine))] text-white font-semibold">再玩一輪</button>
+        <button onClick={onAgain} className="w-full mt-5 py-3 rounded-xl bg-[rgb(var(--color-wine))] text-white font-semibold">下一輪</button>
         <button onClick={onClose} className="w-full mt-2 py-3 rounded-xl border border-border text-text-primary font-medium">去兌換獎品</button>
       </div>
     </div>
