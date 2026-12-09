@@ -46,3 +46,39 @@ test('computeStreak：中間斷日即停', () => {
     2
   );
 });
+
+import { normalizeContact, pickIdentity, isValidTg, isValidIg, newGameToken } from '../lib/game/identity';
+
+test('normalizeContact：email / tg / ig 產生正確 identity_key', () => {
+  assert.deepEqual(
+    normalizeContact({ contact_type: 'email', contact: ' Fan@Example.com ' }),
+    { identityKey: 'e:fan@example.com', email: 'fan@example.com', tg: '', ig: '' }
+  );
+  assert.deepEqual(
+    normalizeContact({ contact_type: 'tg', contact: '@coolfan' }),
+    { identityKey: 't:coolfan', email: '', tg: 'coolfan', ig: '' }
+  );
+  assert.deepEqual(
+    normalizeContact({ contact_type: 'ig', contact: 'My.Handle' }),
+    { identityKey: 'i:my.handle', email: '', tg: '', ig: 'My.Handle' }
+  );
+});
+
+test('normalizeContact：格式錯回 null', () => {
+  assert.equal(normalizeContact({ contact_type: 'email', contact: 'not-an-email' }), null);
+  assert.equal(normalizeContact({ contact_type: 'tg', contact: 'ab' }), null);
+});
+
+test('pickIdentity：email 最優先', () => {
+  assert.equal(pickIdentity('a@b.com', 'tgx', 'igx'), 'e:a@b.com');
+  assert.equal(pickIdentity('', 'tgx', 'igx'), 't:tgx');
+  assert.equal(pickIdentity('', '', 'igx'), 'i:igx');
+  assert.equal(pickIdentity('', '', ''), null);
+});
+
+test('handle 驗證 + token 產生', () => {
+  assert.equal(isValidTg('coolfan'), true);
+  assert.equal(isValidTg('a'), false);
+  assert.equal(isValidIg('my.handle'), true);
+  assert.match(newGameToken(), /^[0-9a-f]{48}$/);
+});
