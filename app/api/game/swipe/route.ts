@@ -5,7 +5,7 @@ import {
   ensureGameTables, ensurePlayer, getBalance, getHkNow, getTodayStats,
 } from '@/lib/game/db';
 import { likePointsFor, isMatch } from '@/lib/game/points';
-import { SUPER_POINTS } from '@/lib/game/config';
+import { SUPER_POINTS, SUPER_DAILY_LIMIT } from '@/lib/game/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +34,17 @@ export async function POST(req: NextRequest) {
     const exists = (await sql.query(`SELECT 1 FROM actresses WHERE id = $1 LIMIT 1`, [actressId])) as any[];
     if (exists.length === 0) return NextResponse.json({ error: '女優不存在' }, { status: 404 });
 
+    const { today } = await getHkNow();
+    const stats = await getTodayStats(player.identity_key, today);
+
+    // Super Like 每日上限（伺服器端強制，唔信前端）
+    if (action === 'super' && stats.superCount >= SUPER_DAILY_LIMIT) {
+      return NextResponse.json(
+        { error: '已達今日 Super Like 上限', code: 'super_limit' },
+        { status: 409 }
+      );
+    }
+
     await sql.query(
       `INSERT INTO game_swipes (identity_key, actress_id, action, round_id, ip_address)
        VALUES ($1,$2,$3,$4,$5)`,
@@ -47,8 +58,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { today } = await getHkNow();
-
     // 追蹤（like / super）——寫入現有 fan_subscriptions
     await sql.query(
       `INSERT INTO fan_subscriptions
@@ -60,7 +69,6 @@ export async function POST(req: NextRequest) {
     );
 
     // 積分
-    const stats = await getTodayStats(player.identity_key, today);
     let delta = 0;
     if (action === 'like') {
       delta = likePointsFor(stats.likePoints);
