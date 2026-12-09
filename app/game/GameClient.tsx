@@ -40,6 +40,7 @@ export default function GameClient() {
     if (!token) return;
     const r = await fetch('/api/game/me', { headers: { 'x-game-token': token } });
     if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); return; }
+    if (!r.ok) return;
     const j = await r.json();
     setBalance(j.balance);
     setStreak(j.streak);
@@ -65,21 +66,31 @@ export default function GameClient() {
 
   const onResolve = useCallback(
     async (card: DeckCard, action: SwipeAction) => {
-      const r = await fetch('/api/game/swipe', {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ actress_id: card.id, action, round_id: 'client' }),
-      });
-      if (!r.ok) return;
-      const j = await r.json();
-      setRoundEarned((v) => v + (j.points_delta || 0));
-      setBalance(j.balance);
-      if (j.matched) setMatchCard(card);
-      setResolvedCount((c) => {
-        const next = c + 1;
-        if (next >= cards.length) setSettled(true);
-        return next;
-      });
+      try {
+        const r = await fetch('/api/game/swipe', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ actress_id: card.id, action, round_id: 'client' }),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          setRoundEarned((v) => v + (j.points_delta || 0));
+          setBalance(j.balance);
+          if (j.matched) setMatchCard(card);
+        } else {
+          const j = await r.json().catch(() => ({}));
+          if (j.error) alert(j.error);
+        }
+      } catch {
+        // 網絡異常：吞掉，下面仍要計已解決張數，避免卡池與結算計數錯位
+      } finally {
+        // 卡片已由 SwipeDeck 消耗，無論成功與否都要計數，否則清完 12 張都唔會結算
+        setResolvedCount((c) => {
+          const next = c + 1;
+          if (next >= cards.length) setSettled(true);
+          return next;
+        });
+      }
     },
     [authHeaders, cards.length]
   );
@@ -120,7 +131,7 @@ export default function GameClient() {
       <SwipeDeck cards={cards} onResolve={onResolve} />
 
       <div className="mt-28 text-center">
-        <button onClick={() => { setShowRewards((s) => !s); loadRewards(); }} className="text-sm text-[rgb(var(--color-wine))] underline">
+        <button onClick={() => { const next = !showRewards; setShowRewards(next); if (next) loadRewards(); }} className="text-sm text-[rgb(var(--color-wine))] underline">
           {showRewards ? '收起獎品' : '睇獎品／兌換 →'}
         </button>
       </div>
