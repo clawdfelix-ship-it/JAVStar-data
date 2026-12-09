@@ -38,15 +38,40 @@ export default function GameClient() {
 
   // Telegram Mini App 自動登入：用 initData 換 game_token；唔喺 Telegram 就擋住。
   useEffect(() => {
-    const tg: any = (window as any)?.Telegram?.WebApp;
-    const initData: string = tg?.initData || '';
-    if (!initData) {
-      setNeedsTelegram(true);
-      setReady(true);
-      return;
+    let cancelled = false;
+
+    // Telegram 客戶端唔會自動注入 window.Telegram，必須載入官方 script，
+    // 否則 window.Telegram.WebApp 唔存在、initData 永遠係空，會一直卡喺「請經 Telegram 開啟」。
+    function ensureTelegramSdk(): Promise<void> {
+      return new Promise((resolve) => {
+        if ((window as any)?.Telegram?.WebApp) return resolve();
+        const prev = document.querySelector<HTMLScriptElement>('script[data-tg-webapp]');
+        if (prev) {
+          prev.addEventListener('load', () => resolve(), { once: true });
+          prev.addEventListener('error', () => resolve(), { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://telegram.org/js/telegram-web-app.js';
+        s.async = true;
+        s.dataset.tgWebapp = '1';
+        s.onload = () => resolve();
+        s.onerror = () => resolve();
+        document.head.appendChild(s);
+      });
     }
-    try { tg.ready?.(); tg.expand?.(); } catch { /* ignore */ }
+
     (async () => {
+      await ensureTelegramSdk();
+      if (cancelled) return;
+      const tg: any = (window as any)?.Telegram?.WebApp;
+      const initData: string = tg?.initData || '';
+      if (!initData) {
+        setNeedsTelegram(true);
+        setReady(true);
+        return;
+      }
+      try { tg.ready?.(); tg.expand?.(); } catch { /* ignore */ }
       try {
         const r = await fetch('/api/telegram/auth', {
           method: 'POST',
@@ -63,6 +88,8 @@ export default function GameClient() {
         setReady(true);
       }
     })();
+
+    return () => { cancelled = true; };
   }, []);
 
   const authHeaders = useCallback(
