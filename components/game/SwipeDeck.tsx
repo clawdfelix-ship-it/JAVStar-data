@@ -7,7 +7,6 @@ import type { DeckCard, SwipeAction } from './types';
 const THRESHOLD = 110; // px：超過就當滑咗
 const FLY_OUT = 640; // px：卡片飛出畫面嘅距離
 const EXIT_MS = 380; // 滑走／淡化動效時長（慢啲，令淡化睇得出）
-const NEXT_IDLE_OPACITY = 0.8; // 後面張卡嘅起始透明度（滑走時淡入返 1）
 
 export default function SwipeDeck({
   cards,
@@ -96,12 +95,12 @@ export default function SwipeDeck({
   return (
     <div className="relative w-full max-w-sm mx-auto aspect-[3/4.6]">
       {next && (
+        // 後卡固定原位、唔縮放唔位移；只係淡入：拖得越開越實，滑走時淡到全實。
         <div
           className="absolute inset-0"
           style={{
-            transform: leaving ? 'scale(1) translateY(0)' : 'scale(0.96) translateY(8px)',
-            opacity: leaving ? 1 : NEXT_IDLE_OPACITY,
-            transition: `transform ${EXIT_MS}ms ease, opacity ${EXIT_MS}ms ease`,
+            opacity: leaving ? 1 : Math.min(1, Math.abs(dx) / THRESHOLD),
+            transition: leaving ? `opacity ${EXIT_MS}ms ease` : 'none',
           }}
         >
           <GameCard card={next} />
