@@ -6,7 +6,8 @@ import type { DeckCard, SwipeAction } from './types';
 
 const THRESHOLD = 110; // px：超過就當滑咗
 const FLY_OUT = 640; // px：卡片飛出畫面嘅距離
-const EXIT_MS = 300; // 飛出動效時長
+const EXIT_MS = 380; // 滑走／淡化動效時長（慢啲，令淡化睇得出）
+const NEXT_IDLE_OPACITY = 0.8; // 後面張卡嘅起始透明度（滑走時淡入返 1）
 
 export default function SwipeDeck({
   cards,
@@ -84,7 +85,9 @@ export default function SwipeDeck({
     topOpacity = 0;
   }
   const topTransition =
-    dragging.current && !leaving ? 'none' : `transform ${EXIT_MS}ms ease, opacity ${EXIT_MS}ms ease`;
+    dragging.current && !leaving
+      ? 'none'
+      : `transform ${EXIT_MS}ms ease, opacity ${EXIT_MS}ms ease-in`;
 
   // 拖曳印章：向右拉得越遠 LIKE 越實，向左拉得越遠 NOPE 越實。
   const likeStamp = Math.min(1, Math.max(0, dx / THRESHOLD));
@@ -97,7 +100,8 @@ export default function SwipeDeck({
           className="absolute inset-0"
           style={{
             transform: leaving ? 'scale(1) translateY(0)' : 'scale(0.96) translateY(8px)',
-            transition: `transform ${EXIT_MS}ms ease`,
+            opacity: leaving ? 1 : NEXT_IDLE_OPACITY,
+            transition: `transform ${EXIT_MS}ms ease, opacity ${EXIT_MS}ms ease`,
           }}
         >
           <GameCard card={next} />
