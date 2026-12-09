@@ -7,8 +7,8 @@ import { Home, CalendarDays, GitCompareArrows, Newspaper, Heart } from 'lucide-r
 const items = [
   { href: '/', label: '首頁', icon: Home, match: (p: string) => p === '/' },
   { href: '/events', label: '活動', icon: CalendarDays, match: (p: string) => p.startsWith('/events') },
-  { href: '/news', label: '情報', icon: Newspaper, match: (p: string) => p.startsWith('/news') },
   { href: '/game', label: '配對', icon: Heart, match: (p: string) => p.startsWith('/game') },
+  { href: '/news', label: '情報', icon: Newspaper, match: (p: string) => p.startsWith('/news') },
   { href: '/compare', label: '比較', icon: GitCompareArrows, match: (p: string) => p.startsWith('/compare') },
 ];
 
