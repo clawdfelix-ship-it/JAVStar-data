@@ -200,6 +200,15 @@ export default function GameClient() {
         <p className="text-sm text-text-secondary mt-2">
           請經 Telegram bot 嘅「💘 女優配對」開啟，就可以直接玩同儲分。
         </p>
+        <a
+          href="https://t.me/javstarmeet_vvip_bot"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 inline-block rounded-xl bg-[#229ED9] px-6 py-3 text-sm font-bold text-white active:opacity-90"
+        >
+          ✈️ 開啟 Telegram Bot
+        </a>
+        <p className="mt-6 text-xs text-text-secondary">此遊戲由 Javstarmeet 贊助</p>
       </main>
     );
   }
