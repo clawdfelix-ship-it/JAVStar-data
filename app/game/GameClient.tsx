@@ -17,7 +17,15 @@ interface MatchedActress {
   avatar_url: string | null;
 }
 
-export default function GameClient() {
+interface GameClientProps {
+  /** 預覽試玩模式：毋須 Telegram，直接用 demo 帳號玩（拍片／示範用）。 */
+  preview?: boolean;
+}
+
+// 預覽用嘅 token 用獨立 key，唔好污染真實玩家嘅 token。
+const PREVIEW_TOKEN_KEY = 'javstar_game_preview_token';
+
+export default function GameClient({ preview = false }: GameClientProps) {
   const [token, setToken] = useState<string | null>(null);
   const [needsTelegram, setNeedsTelegram] = useState(false);
   const [ready, setReady] = useState(false);
@@ -36,7 +44,8 @@ export default function GameClient() {
   const [showMatches, setShowMatches] = useState(false);
   const [matches, setMatches] = useState<MatchedActress[]>([]);
 
-  // Telegram Mini App 自動登入：用 initData 換 game_token；唔喺 Telegram 就擋住。
+  // 預覽模式：唔載入 Telegram SDK，直接拎 demo token。
+  // 正式模式：Telegram Mini App 用 initData 換 game_token；唔喺 Telegram 就擋住。
   useEffect(() => {
     let cancelled = false;
 
@@ -62,6 +71,26 @@ export default function GameClient() {
     }
 
     (async () => {
+      if (preview) {
+        try {
+          // 重用之前嘅 preview token，冇就問 server 拎新嘅。
+          const cached = localStorage.getItem(PREVIEW_TOKEN_KEY) || '';
+          let tok = cached;
+          if (!tok) {
+            const r = await fetch('/api/game/preview-token');
+            if (!r.ok) throw new Error('preview token failed');
+            tok = (await r.json()).game_token;
+            if (tok) localStorage.setItem(PREVIEW_TOKEN_KEY, tok);
+          }
+          if (!cancelled && tok) setToken(tok);
+        } catch {
+          /* ignore，下面 ready 會顯示 needsTelegram 頁兜底 */
+        } finally {
+          if (!cancelled) setReady(true);
+        }
+        return;
+      }
+
       await ensureTelegramSdk();
       if (cancelled) return;
       const tg: any = (window as any)?.Telegram?.WebApp;
@@ -90,7 +119,7 @@ export default function GameClient() {
     })();
 
     return () => { cancelled = true; };
-  }, []);
+  }, [preview]);
 
   const authHeaders = useCallback(
     () => ({ 'content-type': 'application/json', 'x-game-token': token || '' }),
@@ -193,6 +222,22 @@ export default function GameClient() {
   }
 
   if (needsTelegram || !token) {
+    // 預覽模式拎唔到 token：唔好叫人開 Telegram，直接提示。
+    if (preview) {
+      return (
+        <main className="p-6 max-w-md mx-auto text-center">
+          <p className="text-3xl mb-3">💘</p>
+          <h1 className="text-lg font-bold text-text-primary">女優配對小遊戲 · 預覽</h1>
+          <p className="text-sm text-text-secondary mt-2">預覽帳號暫時未能載入，請刷新頁面重試。</p>
+          <button
+            onClick={() => location.reload()}
+            className="mt-6 inline-block rounded-xl bg-[#229ED9] px-6 py-3 text-sm font-bold text-white active:opacity-90"
+          >
+            🔄 重新載入
+          </button>
+        </main>
+      );
+    }
     return (
       <main className="p-6 max-w-md mx-auto text-center">
         <p className="text-3xl mb-3">💘</p>
@@ -215,6 +260,11 @@ export default function GameClient() {
 
   return (
     <main className="p-4 max-w-md mx-auto pb-28">
+      {preview && (
+        <div className="mb-3 rounded-xl bg-amber-100 text-amber-900 px-3 py-2 text-center text-xs font-bold">
+          🎬 預覽試玩模式（示範用，積分唔會計入真實帳號）
+        </div>
+      )}
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-bold text-text-primary">女優配對</h1>
         <div className="text-sm text-text-secondary">
