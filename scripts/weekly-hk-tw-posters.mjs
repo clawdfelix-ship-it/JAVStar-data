@@ -10,6 +10,9 @@ const ROOT = '/Users/siulungchan/.hermes/profiles/jching/data/weekly-posters';
 const SITE = 'https://www.jching-calendar.com';
 const HANDLES = JSON.parse(readFileSync(new URL('./weekly-story-handles.json', import.meta.url), 'utf8'));
 const MFE_HANDLES = JSON.parse(readFileSync(new URL('./mfe-instagram-handles.json', import.meta.url), 'utf8'));
+// 私人/不可被 Story user_tags 標註嘅帳號：IG 會回 Invalid user id (code 110)，整個 Story container 失敗。
+// 帳號存在但轉 private 就會中招；Feed caption 仍可保留 @ 文字，只係 Story mention 要剔除。
+const STORY_TAG_DENYLIST = new Set(['harururu_oo']);
 const today = hktToday();
 const { from, to } = upcomingWeekRange();
 const outDir = join(ROOT, `${from}_${to}`);
@@ -132,7 +135,11 @@ for (const cfg of configs) {
   writeFileSync(captionFile, caption + '\n');
 
   // Story 可點擊 mention：每 Story 上限 26 個 user_tags，超出會令 container 失敗
-  const storyTags = [...storyHandles].slice(0, 26).map((username) => ({ username }));
+  // 再剔除 denylist（私人帳號 user_tags 會報 code 110）
+  const storyTags = [...storyHandles]
+    .filter((username) => !STORY_TAG_DENYLIST.has(username))
+    .slice(0, 26)
+    .map((username) => ({ username }));
   const storyTagsFile = join(outDir, `${cfg.region}-story-tags.json`);
   writeFileSync(storyTagsFile, JSON.stringify(storyTags, null, 2) + '\n');
 
