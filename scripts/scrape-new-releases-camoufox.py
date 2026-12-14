@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/local/bin/python3
 """
 Scrape javlibrary.com/tw/vl_newrelease.php using Camoufox (bypasses Cloudflare).
 Outputs JSON to stdout for downstream ingestion.
@@ -7,6 +7,23 @@ import json
 import re
 import sys
 import time
+
+# Fix Python path - remove user site-packages to avoid corrupted orjson
+import site
+user_site = site.getusersitepackages()
+if user_site in sys.path:
+    sys.path.remove(user_site)
+# 舊系統 Python 3.10 先需要補 user/system site-packages。
+# Python 3.12 venv（.venv-camoufox）有自己乾淨嘅 camoufox/orjson，
+# 絕對唔可以再插入 3.10 path，否則會載入壞掉嘅 orjson native binary。
+if sys.version_info[:2] == (3, 10):
+    for _p in [
+        "/Users/siulungchan/Library/Python/3.10/lib/python/site-packages",
+        "/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages",
+    ]:
+        if _p not in sys.path:
+            sys.path.insert(0, _p)
+
 from camoufox.sync_api import Camoufox
 
 BASE = "https://www.javlibrary.com"
